@@ -65,10 +65,12 @@ export function validateMergedConfig(
     return { ok: false, errors, warnings };
   }
 
-  // 1. Required top-level sections
+  // 1. Required top-level sections: the patch must not delete them. A section
+  // the base config never had is not a removal, so it must not block the patch.
+  const beforeObj = isObj(before) ? before : {};
   const REQUIRED_SECTIONS = ["agents", "plugins"] as const;
   for (const section of REQUIRED_SECTIONS) {
-    if (!(section in after)) {
+    if (section in beforeObj && !(section in after)) {
       errors.push(`Required top-level section "${section}" was removed`);
     }
   }
