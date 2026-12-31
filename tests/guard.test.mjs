@@ -91,6 +91,30 @@ test("still allows non-meta reads and writes of other files", () => {
   );
 });
 
+test("the guard does not block its own staging tools for config-path reasons", () => {
+  // The guard's own guidance tells non-meta agents to stage config changes
+  // with oc_config_stage. oc_config_stage only stages a patch (the write
+  // happens after validation, safety-check and Discord approval) and
+  // oc_config_apply is status-only for agents, so their agent-chosen free
+  // text (reason, patch) must not trip the RPC/restart/config-path scans.
+  for (const [toolName, payload] of [
+    ["oc_config_stage", { reason: "tune gateway.reload.mode debounce", patch: { gateway: { reload: { mode: "hybrid" } } } }],
+    ["oc_config_stage", { reason: "apply the patch, then openclaw gateway restart", patch: { gateway: { reload: { mode: "hybrid" } } } }],
+    ["oc_config_stage", { reason: "switch to config.set semantics", patch: { agents: { list: [{ id: "meta", model: "m" }] } } }],
+    ["oc_config_apply", { requestId: "restart-review" }],
+  ]) {
+    const result = shouldBlockToolCall({ agentId: "dev", toolName, payload });
+    assert.equal(result.block, false, `${toolName}: ${payload.reason ?? payload.requestId}`);
+  }
+  // Direct RPC-style exec calls stay blocked for the same agent.
+  const direct = shouldBlockToolCall({
+    agentId: "dev",
+    toolName: "exec",
+    payload: { cmd: "openclaw config set gateway.reload.mode hybrid" },
+  });
+  assert.equal(direct.block, true);
+});
+
 test("native file tools are judged by target path, not by file contents", () => {
   for (const [toolName, payload] of [
     ["write", { path: "/repo/README.md", content: "Edit ~/.openclaw/openclaw.json via oc_config_stage" }],

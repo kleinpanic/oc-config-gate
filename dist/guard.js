@@ -2,6 +2,13 @@
 const CONFIG_PATH_RE = /(?:^|[^\w.-])openclaw\.json(?![\w.-])/i;
 // Native file-mutation tools; any of them touching the config path is a direct edit.
 const FILE_EDIT_TOOLS = new Set(["write", "edit", "multi_edit", "apply_patch"]);
+// The gate's own tools are the sanctioned path for non-meta config changes:
+// oc_config_stage only stages a patch (the write happens after validation,
+// safety-check and Discord approval) and oc_config_apply is status-only for
+// agents. Their payloads carry agent-chosen free text, so scanning them for
+// RPC/restart/config-path patterns would block the very tool this guard
+// recommends whenever a reason mentions a config path such as gateway.reload.
+const GATE_TOOL_NAMES = new Set(["oc_config_stage", "oc_config_apply"]);
 // Commands that write by themselves (cp/mv/...), any shell redirect onto the config, or an
 // interpreter/editor paired with a write indicator.
 const CONFIG_WRITE_RE = /\b(?:cp|mv|tee|truncate|install|rsync|dd)\b|>\s*["']?[^\s"'|;&]*openclaw\.json|\b(?:cat|sed|perl|python3?|node|jq|printf|ed|vi|vim|nano)\b[\s\S]*(?:>|--in-place|-i\b|rename|writeFile|writeFileSync|copyFile|copyFileSync|move)/i;
@@ -62,6 +69,8 @@ export function shouldBlockToolCall(params) {
     if (allowedAgentIds.has(agentId))
         return { block: false };
     const toolName = params.toolName ?? "";
+    if (GATE_TOOL_NAMES.has(toolName.trim().toLowerCase()))
+        return { block: false };
     const payload = stringifyParams(params.payload);
     const combined = `${toolName}\n${payload}`;
     if (CONFIG_RPC_RE.test(combined)) {
