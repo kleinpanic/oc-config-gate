@@ -132,3 +132,22 @@ test("native file tools are judged by target path, not by file contents", () => 
     true,
   );
 });
+
+test("blocks non-meta gateway restarts named without the .service suffix", () => {
+  // systemd resolves "openclaw-gateway" and "openclaw-gateway.service" to the
+  // same unit, so the suffix-less form must be blocked like the full name.
+  for (const cmd of [
+    "systemctl --user restart openclaw-gateway",
+    "systemctl --user try-restart openclaw-gateway",
+    "systemctl --user stop openclaw-gateway",
+  ]) {
+    const result = shouldBlockToolCall({ agentId: "school", toolName: "exec", payload: { cmd } });
+    assert.equal(result.block, true, cmd);
+    assert.match(result.reason, /openclaw gateway restart --json/);
+  }
+  // A different unit is not the gateway and must stay allowed.
+  assert.equal(
+    shouldBlockToolCall({ agentId: "school", toolName: "exec", payload: { cmd: "systemctl --user restart nginx" } }).block,
+    false,
+  );
+});
