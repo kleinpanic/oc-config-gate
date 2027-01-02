@@ -133,6 +133,25 @@ test("native file tools are judged by target path, not by file contents", () => 
   );
 });
 
+test("blocks non-meta gateway restarts issued without the --user flag", () => {
+  // The same gateway unit can be addressed without the --user flag (system
+  // scope, sudo, or reordered flags), so those forms must be blocked too.
+  for (const cmd of [
+    "systemctl restart openclaw-gateway",
+    "systemctl restart openclaw-gateway.service",
+    "sudo systemctl restart openclaw-gateway",
+  ]) {
+    const result = shouldBlockToolCall({ agentId: "school", toolName: "exec", payload: { cmd } });
+    assert.equal(result.block, true, cmd);
+    assert.match(result.reason, /openclaw gateway restart --json/);
+  }
+  // A different unit is not the gateway and must stay allowed.
+  assert.equal(
+    shouldBlockToolCall({ agentId: "school", toolName: "exec", payload: { cmd: "systemctl restart nginx" } }).block,
+    false,
+  );
+});
+
 test("blocks non-meta gateway restarts named without the .service suffix", () => {
   // systemd resolves "openclaw-gateway" and "openclaw-gateway.service" to the
   // same unit, so the suffix-less form must be blocked like the full name.
