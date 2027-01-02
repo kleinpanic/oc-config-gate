@@ -14,7 +14,7 @@ const GATE_TOOL_NAMES = new Set(["oc_config_stage", "oc_config_apply"]);
 // Commands that write by themselves (cp/mv/...), any shell redirect onto the config, or an
 // interpreter/editor paired with a write indicator.
 const CONFIG_WRITE_RE = /\b(?:cp|mv|tee|truncate|install|rsync|dd)\b|>\s*["']?[^\s"'|;&]*openclaw\.json|\b(?:cat|sed|perl|python3?|node|jq|printf|ed|vi|vim|nano)\b[\s\S]*(?:>|--in-place|-i\b|rename|writeFile|writeFileSync|copyFile|copyFileSync|move)/i;
-const GATEWAY_RESTART_RE = /\b(?:systemctl\s+--user\s+(?:restart|stop|kill|try-restart|reload-or-restart)\s+openclaw-gateway(?:\.service)?|kill\s+-(?:USR1|TERM|KILL)|pkill\b[\s\S]*openclaw|openclaw\s+(?:gateway\s+)?(?:restart|stop|reload))\b/i;
+const GATEWAY_RESTART_RE = /\b(?:systemctl\s+(?:--user\s+)?(?:restart|stop|kill|try-restart|reload-or-restart)\s+openclaw-gateway(?:\.service)?|kill\s+-(?:USR1|TERM|KILL)|pkill\b[\s\S]*openclaw|openclaw\s+(?:gateway\s+)?(?:restart|stop|reload))\b/i;
 const CONFIG_RPC_RE = /\b(?:config\.(?:apply|patch|set|unset)|update\.run|gateway\.(?:restart|reload|stop))\b/i;
 const DEFAULT_ALLOWED_AGENT_IDS = ["meta"];
 const CONFIG_GUIDANCE =
